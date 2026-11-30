@@ -21,8 +21,8 @@
       delete shell.dataset.sheetDragging;
     }
 
-    function cancel() {
-      if (!gesture) return;
+    function cancel(event) {
+      if (!gesture || (event?.pointerId != null && event.pointerId !== gesture.id)) return;
       const previous = gesture;
       gesture = null;
       suppressClick = true;
@@ -46,6 +46,9 @@
       gesture = {id:event.pointerId, y:event.clientY, height, moved:false,
         lastY:event.clientY, lastTime:event.timeStamp, speed:0,
         wasLarge:shell.dataset.sheet === 'expanded'};
+      // Catch an in-flight snap exactly where the finger takes hold.
+      shell.style.setProperty('--sheet-height', height + 'px');
+      shell.dataset.sheetDragging = 'true';
       handle.setPointerCapture(event.pointerId);
     });
     handle.addEventListener('pointermove', event => {
@@ -57,7 +60,6 @@
       gesture.speed = (gesture.lastY - event.clientY) / dt;
       gesture.lastTime = event.timeStamp;
       gesture.lastY = event.clientY;
-      shell.dataset.sheetDragging = 'true';
       const height = Math.max(compact, Math.min(expanded, gesture.height + delta));
       shell.style.setProperty('--sheet-height', height + 'px');
     });
@@ -65,7 +67,10 @@
       if (!gesture || gesture.id !== event.pointerId) return;
       const previous = gesture;
       gesture = null;
-      if (!previous.moved) return; // The native click handles taps, keyboard and VoiceOver.
+      if (!previous.moved) {
+        settle(previous.wasLarge); // Native click handles taps, keyboard and VoiceOver.
+        return;
+      }
       suppressClick = true;
       const delta = previous.y - event.clientY;
       const velocity = event.timeStamp - previous.lastTime < 90 ? previous.speed : 0;

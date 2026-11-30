@@ -142,6 +142,13 @@
   .stage-controls { left: auto; right: var(--phone-right); transform: none; }
   .stage-controls .crop-controls { max-width: 198px; }
 }
+@media (max-height: 540px) and (min-width: 500px) and (max-width: 740px) and (orientation: landscape) {
+  #inspector { padding-top: 56px; }
+  #sheetHandle { position: absolute; top: 3px; left: 5px; }
+  .panel-title { left: auto; right: 6px; top: 4px; }
+  .panel-title h2 { display: none; }
+  .panel-tabs { position: absolute; top: 3px; left: 94px; right: 58px; margin: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   #inspector, .board-shell { transition: none; }
 }
