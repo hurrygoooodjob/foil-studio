@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111116">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#eff0f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191b29" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171620'/%3E%3Cpath d='m18 2 2 10 9 4-10 4-4 10-2-10-10-4 11-4z' fill='%23cfb8ff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="studio.css?v=20261130">
   <link rel="stylesheet" href="board.css">
-  <link rel="stylesheet" href="stickers.css">
+  <link rel="stylesheet" href="stickers.css?v=20261130">
+  <link rel="stylesheet" href="glass.css?v=20261130">
+  <link rel="stylesheet" href="sheet.css?v=20261130">
   <title>复古小卡工坊 · Foil Studio</title>
   <script src="portrait.js" defer></script>
   <script src="stars.js" defer></script>
@@ -19,14 +22,14 @@
   <script src="card-materials.js" defer></script>
   <script src="sticker-fx.js" defer></script>
   <script src="sticker-cutout.js" defer></script>
-  <script src="stickers.js" defer></script>
+  <script src="stickers.js?v=20261130" defer></script>
   <script src="frames.js" defer></script>
   <script src="dissolve.js" defer></script>
   <script src="loop-scene.js" defer></script>
   <script src="loop-encoder.js" defer></script>
-  <script src="loop-dialog.js" defer></script>
-  <script src="board.js" defer></script>
-  <script src="studio.js" defer></script>
+  <script src="loop-dialog.js?v=20261130" defer></script>
+  <script src="board.js?v=20261130" defer></script>
+  <script src="studio.js?v=20261130" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -108,6 +111,7 @@
     </section>
     <button id="inspectorOpen" class="inspector-open float" aria-label="打开卡片设置" aria-controls="inspector" hidden><svg><use href="#i-settings"/></svg><span>设置</span></button>
     <aside id="inspector" class="control-panel float" aria-label="卡片设置">
+      <button id="sheetHandle" type="button" aria-label="展开设置面板" aria-controls="inspector" aria-expanded="false"><span aria-hidden="true"></span></button>
       <div class="panel-title"><h2>卡片设置</h2><button id="inspectorClose" class="tool" aria-label="收起设置面板" title="收起设置面板"><svg><use href="#i-panel"/></svg></button></div>
       <div class="panel-tabs" role="tablist" aria-label="卡片设置分类">
         <button role="tab" id="tab-frames" aria-selected="true" aria-controls="panel-frames">卡框</button>
@@ -162,7 +166,7 @@
     </div>
     <div class="movie-footer">
       <div class="movie-status">
-        <p id="movieStatus" role="status"></p>
+        <div class="movie-progress-row"><p id="movieStatus" role="status"></p><span id="moviePercent" aria-hidden="true"></span></div>
         <progress id="movieProgress" aria-label="视频生成进度" max="1" value="0"></progress>
       </div>
       <a id="downloadVideo" class="save-btn movie-btn" hidden><svg aria-hidden="true"><use href="#i-save"/></svg><span>保存视频</span></a>

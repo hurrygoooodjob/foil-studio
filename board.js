@@ -4,11 +4,103 @@
   const $ = id => document.getElementById(id);
   const clampZoom = scale => Math.max(.2, Math.min(4, scale));
 
+  // A sheet drag starts on its grabber. Its scrollable controls keep native touch behavior.
+  function installSheet(shell) {
+    const handle = $('sheetHandle');
+    const inspector = $('inspector');
+    const phone = matchMedia('(max-width: 740px)');
+    let compact, expanded, gesture = null, suppressClick = false;
+
+    function settle(large) {
+      shell.dataset.sheet = large ? 'expanded' : 'compact';
+      handle.setAttribute('aria-expanded', String(large));
+      const label = large ? '缩小设置面板' : '展开设置面板';
+      handle.setAttribute('aria-label', label);
+      handle.title = label;
+      shell.style.removeProperty('--sheet-height');
+      delete shell.dataset.sheetDragging;
+    }
+
+    function cancel() {
+      if (!gesture) return;
+      const previous = gesture;
+      gesture = null;
+      suppressClick = true;
+      settle(previous.wasLarge);
+      if (handle.hasPointerCapture(previous.id)) handle.releasePointerCapture(previous.id);
+    }
+
+    function resize() {
+      cancel();
+      const h = shell.clientHeight;
+      compact = Math.min(252, Math.max(126, Math.round(h * .285)));
+      expanded = Math.max(compact + 48, Math.min(476, Math.round(h * .50), h - 245));
+      shell.style.setProperty('--compact-height', compact + 'px');
+      shell.style.setProperty('--expanded-height', expanded + 'px');
+    }
+
+    handle.addEventListener('pointerdown', event => {
+      if (!phone.matches || event.button !== 0 || !event.isPrimary || gesture) return;
+      suppressClick = false;
+      const height = inspector.getBoundingClientRect().height;
+      gesture = {id:event.pointerId, y:event.clientY, height, moved:false,
+        lastY:event.clientY, lastTime:event.timeStamp, speed:0,
+        wasLarge:shell.dataset.sheet === 'expanded'};
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', event => {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      const delta = gesture.y - event.clientY;
+      if (!gesture.moved && Math.abs(delta) < 4) return;
+      gesture.moved = true;
+      const dt = Math.max(1, event.timeStamp - gesture.lastTime);
+      gesture.speed = (gesture.lastY - event.clientY) / dt;
+      gesture.lastTime = event.timeStamp;
+      gesture.lastY = event.clientY;
+      shell.dataset.sheetDragging = 'true';
+      const height = Math.max(compact, Math.min(expanded, gesture.height + delta));
+      shell.style.setProperty('--sheet-height', height + 'px');
+    });
+    handle.addEventListener('pointerup', event => {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      const previous = gesture;
+      gesture = null;
+      if (!previous.moved) return; // The native click handles taps, keyboard and VoiceOver.
+      suppressClick = true;
+      const delta = previous.y - event.clientY;
+      const velocity = event.timeStamp - previous.lastTime < 90 ? previous.speed : 0;
+      const quickSwipe = Math.abs(velocity) > .45 && Math.abs(delta) >= 18;
+      settle(quickSwipe ? velocity > 0 : previous.height + delta > (compact + expanded) / 2);
+    });
+    handle.addEventListener('pointercancel', cancel);
+    handle.addEventListener('lostpointercapture', cancel);
+    handle.addEventListener('click', event => {
+      if (suppressClick && event.detail !== 0) {suppressClick = false; return;}
+      settle(shell.dataset.sheet !== 'expanded');
+    });
+    handle.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      settle(event.key === 'ArrowUp');
+    });
+    window.addEventListener('blur', cancel);
+    window.addEventListener('resize', resize);
+    settle(false);
+    resize();
+    return {cancel, compact:() => settle(false), phone};
+  }
+
   function install({onTool,hitOverhang}) {
     const viewport = $('boardViewport'), shell = $('boardShell');
     const origin = $('boardOrigin'), world = $('boardWorld'), surface = $('surface');
     const zoomValue = $('boardZoomValue'), handButton = $('handMode');
     const tabs = Array.from(shell.querySelectorAll('[role=tab]'));
+    const panelBody = shell.querySelector('.panel-body');
+    const tabScroll = new Map();
+    const sheet = installSheet(shell);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let tabAnimation;
+    reducedMotion.addEventListener('change', () => tabAnimation?.cancel());
     const pointers = new Map();
     let x = 0, y = 0, scale = 1, hand = false, space = false;
     let drag = null, pinch = null;
@@ -48,7 +140,9 @@
     }
 
     function setInspector(open) {
+      if (!open) sheet.cancel();
       shell.dataset.inspector = open ? 'open' : 'closed';
+      $('inspector').inert = !open;
       $('inspector').hidden = !open;
       $('inspectorOpen').hidden = open;
       $('inspectorOpen').setAttribute('aria-expanded', String(open));
@@ -58,29 +152,51 @@
     function showTab(id) {
       const selected = $('tab-' + id);
       if (!selected) return;
+      const previous = tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
+      if (shell.dataset.focus === 'true') focusMode(false);
+      setInspector(true);
+      if (previous === selected) return;
+      if (previous) tabScroll.set(previous.id, panelBody.scrollTop);
       for (const tab of tabs) {
         const active = tab === selected;
         tab.setAttribute('aria-selected', String(active));
         tab.tabIndex = active ? 0 : -1;
         $(tab.getAttribute('aria-controls')).hidden = !active;
       }
-      shell.querySelector('.panel-body').scrollTop = 0;
-      if (shell.dataset.focus === 'true') focusMode(false);
-      setInspector(true);
+      panelBody.scrollTop = tabScroll.get(selected.id) || 0;
+      tabAnimation?.cancel();
+      if (!reducedMotion.matches) {
+        const panel = $(selected.getAttribute('aria-controls'));
+        const shift = tabs.indexOf(selected) > tabs.indexOf(previous) ? 6 : -6;
+        tabAnimation = panel.animate([{opacity:.52, transform:'translateX(' + shift + 'px)'}, {opacity:1, transform:'none'}],
+          {duration:165, easing:'cubic-bezier(.2,.76,.3,1)'});
+      }
+      if (id !== 'stickers' && surface.dataset.tool === 'sticker') onTool('tilt');
     }
 
     for (const [index, tab] of tabs.entries()) {
       tab.addEventListener('click', () => showTab(tab.id.slice(4)));
       tab.addEventListener('keydown', event => {
-        const direction = {ArrowLeft:-1, ArrowRight:1}[event.key];
-        if (!direction) return;
+        const nextIndex = {ArrowLeft:(index - 1 + tabs.length) % tabs.length,
+          ArrowRight:(index + 1) % tabs.length, Home:0, End:tabs.length - 1}[event.key];
+        if (nextIndex === undefined) return;
         event.preventDefault();
-        const next = tabs[(index + direction + tabs.length) % tabs.length];
-        next.click(); next.focus();
+        const next = tabs[nextIndex];
+        next.click(); next.focus({preventScroll:true});
       });
     }
     $('inspectorClose').onclick = () => {setInspector(false); $('inspectorOpen').focus();};
     $('inspectorOpen').onclick = () => {setInspector(true); tabs.find(tab => tab.tabIndex === 0).focus();};
+    $('inspector').addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.target.matches('select,input[type=color]')) return;
+      event.preventDefault();
+      if (sheet.phone.matches && shell.dataset.sheet === 'expanded') {
+        sheet.compact();
+        $('sheetHandle').focus({preventScroll:true});
+      } else {
+        $('inspectorClose').click();
+      }
+    });
     $('quickPhoto').onclick = () => $('file').click();
     handButton.onclick = () => {setHand(true); onTool('hand');};
     $('boardFit').onclick = fit;
@@ -92,6 +208,7 @@
     }
 
     function focusMode(active) {
+      sheet.cancel();
       shell.dataset.focus = String(active);
       const button = $('expand');
       button.setAttribute('aria-pressed', String(active));

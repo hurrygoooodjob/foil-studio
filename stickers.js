@@ -134,7 +134,11 @@
     const viewport=surface.closest('#boardViewport') || surface;
     const selection=document.createElement('div');
     selection.className='sticker-outline'; selection.hidden=true; selection.setAttribute('aria-hidden','true');
-    surface.append(selection);
+    const guides=document.createElement('div');
+    guides.className='sticker-guides';
+    guides.setAttribute('aria-hidden','true');
+    guides.innerHTML='<i class="guide-x"></i><i class="guide-y"></i>';
+    surface.append(selection,guides);
     let selected=null, drag=null, nextId=state.stickers.reduce((id,layer)=>Math.max(id,Number(layer.id)||0),0);
     let importQueue=Promise.resolve();
 
@@ -313,6 +317,8 @@
     function endDrag() {
       if(!drag)return;
       const id=drag.id;drag=null;
+      delete surface.dataset.stickerDragging;
+      delete guides.dataset.x;delete guides.dataset.y;
       if(surface.hasPointerCapture(id))surface.releasePointerCapture(id);
     }
     viewport.addEventListener('pointerdown',e=>{
@@ -324,13 +330,21 @@
       choose(target||null);
       if(!target)return;
       drag={id:e.pointerId,layer:target,offsetX:point.x-target.x,offsetY:point.y-target.y};
+      surface.dataset.stickerDragging='true';
       surface.setPointerCapture(e.pointerId);
     },true);
     surface.addEventListener('pointermove',e=>{
       if(!drag || drag.id!==e.pointerId)return;
       if(surface.dataset.tool!=='sticker'){endDrag();return;}
       e.preventDefault();e.stopImmediatePropagation();
-      const point=cardPoint(e);moveTo(drag.layer,point.x-drag.offsetX,point.y-drag.offsetY);
+      const rect=surface.getBoundingClientRect();
+      const x=(e.clientX-rect.left)*WIDTH/rect.width-drag.offsetX;
+      const y=(e.clientY-rect.top)*HEIGHT/rect.height-drag.offsetY;
+      // Thresholds are in screen pixels, so the guide feels the same at any zoom.
+      const snapX=!e.altKey && Math.abs(x-WIDTH/2)*rect.width/WIDTH <= (guides.dataset.x==='true'?8:4);
+      const snapY=!e.altKey && Math.abs(y-HEIGHT/2)*rect.height/HEIGHT <= (guides.dataset.y==='true'?8:4);
+      guides.dataset.x=String(snapX);guides.dataset.y=String(snapY);
+      moveTo(drag.layer,snapX?WIDTH/2:x,snapY?HEIGHT/2:y);
     },true);
     for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{
       if(!drag || drag.id!==e.pointerId)return;

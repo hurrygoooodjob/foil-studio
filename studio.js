@@ -68,8 +68,28 @@
       }
     },80);
   }
+  let frameTransition=null;
+  function fadePreviousFrame() {
+    frameTransition?.remove();
+    frameTransition=null;
+    if (reduced.matches || !canvas.animate || !state.image || !canvas.style.width) return;
+    // Crossfade only the preview. The encoder always receives the selected design.
+    const face=document.createElement('canvas');
+    const scale=Math.min(1,1200/Math.max(canvas.width,canvas.height));
+    face.width=Math.max(1,Math.round(canvas.width*scale));
+    face.height=Math.max(1,Math.round(canvas.height*scale));
+    face.getContext('2d').drawImage(canvas,0,0,face.width,face.height);
+    face.style.cssText=canvas.style.cssText;
+    face.className='frame-transition';
+    face.setAttribute('aria-hidden','true');
+    canvas.after(face);
+    frameTransition=face;
+    const dissolve=face.animate([{opacity:1},{opacity:0}],{duration:185,easing:'ease-out',fill:'forwards'});
+    dissolve.onfinish=()=>{face.remove();if(frameTransition===face)frameTransition=null;};
+  }
   function selectFrame(id) {
     restoreCard();
+    if(state.frame!==id)fadePreviousFrame();
     state.frame=id;
     const design=CardFrames.get(id);
     document.body.dataset.design=id;

@@ -27,6 +27,13 @@
 [data-tool=sticker]>.sticker-outline:not([hidden]){display:block}
 .preview[data-dust] [data-tool=sticker]>.sticker-outline{display:none}
 [data-tool=sticker]{cursor:move}
+.sticker-guides{position:absolute;inset:0;pointer-events:none;z-index:2}
+.sticker-guides i{position:absolute;display:none;background:var(--primary,#6753e7);box-shadow:0 0 0 1px #ffffffa8}
+.sticker-guides .guide-x{width:1px;left:50%;top:0;bottom:0}
+.sticker-guides .guide-y{height:1px;top:50%;left:0;right:0}
+[data-sticker-dragging] .sticker-guides[data-x="true"] .guide-x,
+[data-sticker-dragging] .sticker-guides[data-y="true"] .guide-y{display:block}
+[data-sticker-dragging]>.sticker-outline{box-shadow:0 0 0 2px #ffffff8a,0 4px 14px #33206626}
 .sticker-styles{display:grid;gap:9px;margin-top:3px;padding-top:12px;border-top:1px solid #423c49}
 .sticker-styles h3{font-size:13px;color:#ede8f2}
 .sticker-blend,.sticker-effect-head,.sticker-effect-head label,.sticker-cutout{display:flex;align-items:center}

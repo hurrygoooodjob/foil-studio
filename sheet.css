@@ -1,0 +1,147 @@
+/* A registered height lets the card, tools and inspector settle together. */
+@property --sheet-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+#sheetHandle { display: none; }
+#inspector {
+  --panel-enter: translateY(-5px) scale(.985);
+  transform-origin: top right;
+  transition: opacity 160ms ease, transform 210ms cubic-bezier(.2,.78,.3,1),
+              display 210ms allow-discrete;
+}
+#inspector[hidden] { opacity: 0; transform: var(--panel-enter); pointer-events: none; }
+@starting-style {
+  #inspector:not([hidden]) { opacity: 0; transform: var(--panel-enter); }
+}
+
+@media (max-width: 740px) {
+  :root {
+    --phone-left: max(9px, env(safe-area-inset-left));
+    --phone-right: max(9px, env(safe-area-inset-right));
+    --phone-top: max(8px, env(safe-area-inset-top));
+    --sheet-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  .masthead { top: var(--phone-top); left: var(--phone-left); right: var(--phone-right); }
+  .mast-inner { gap: 6px; }
+  .export-actions button { min-height: 44px; padding-inline: 9px; }
+  .board-shell {
+    --sheet-height: var(--compact-height, 28.5dvh);
+    --shelf: calc(var(--sheet-height) + var(--sheet-bottom));
+    --canvas-top: calc(var(--phone-top) + 120px);
+    --canvas-bottom: calc(var(--shelf) + 80px);
+    --origin-x: calc(50% + var(--rail-shift, 23px));
+    --origin-y: calc((100% + var(--canvas-top) - var(--canvas-bottom)) / 2);
+    transition: --sheet-height 270ms cubic-bezier(.2,.78,.22,1);
+  }
+  .board-shell[data-sheet="expanded"] { --sheet-height: var(--expanded-height, 49dvh); }
+  .board-shell[data-inspector="closed"], .board-shell[data-focus="true"] {
+    --sheet-height: 0px;
+    --shelf: calc(var(--sheet-height) + var(--sheet-bottom));
+  }
+  .board-shell[data-sheet-dragging] { transition-duration: 0s; }
+  #surface {
+    height: max(58px, min(calc(100dvh - var(--canvas-top) - var(--canvas-bottom)),
+      calc((100vw - var(--phone-left) - var(--phone-right) - var(--rail-room, 76px)) * 1.38889), 570px));
+  }
+  .board-caption { top: calc(var(--phone-top) + 61px); left: calc(var(--phone-left) + 4px); max-width: calc(100% - 196px); }
+  .board-caption h1 { font-size: clamp(17px, 4.65vw, 23px); }
+  .board-caption .live { margin-top: 2px; }
+
+  .zoom-dock {
+    top: calc(var(--phone-top) + 56px); right: var(--phone-right); bottom: auto; left: auto;
+    padding: 1px; gap: 0;
+  }
+  .zoom-dock .tool, .motion-dock .tool, .tool-rail .tool { width: 44px; height: 44px; flex: 0 0 44px; }
+  .zoom-dock output { font-size: 10px; width: 30px; }
+  .zoom-dock .rule { margin: 0; }
+  .tool-rail {
+    top: var(--origin-y); left: var(--phone-left); padding: 3px; gap: 0;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 44px;
+    grid-template-rows: repeat(var(--rail-rows, 6), 44px);
+  }
+  .tool-rail .rule { display: none; }
+  .stage-controls { left: 50%; right: auto; bottom: calc(var(--shelf) + 10px); transform: translateX(-50%); align-items: center; }
+  .motion-dock { padding: 2px 3px; gap: 1px; }
+  .motion-dock .dock-btn, .motion-dock .dust-btn, .motion-dock .restore-btn {
+    min-width: 44px; min-height: 44px; height: 44px; font-size: 12px; padding-inline: 10px;
+  }
+  .crop-controls { min-height: 44px; }
+  .inspector-open { top: auto; bottom: calc(var(--sheet-bottom) + 68px); right: var(--phone-right); min-height: 44px; }
+
+  #inspector {
+    --panel-enter: translateY(14px);
+    inset: auto var(--phone-right) var(--sheet-bottom) var(--phone-left);
+    width: auto; height: var(--sheet-height); max-height: none; padding: 0;
+    transform-origin: bottom center; border-radius: 25px;
+  }
+  #sheetHandle {
+    display: grid; place-items: center; flex: none; width: 84px; height: 44px;
+    align-self: center; background: transparent; border: 0; border-radius: 20px;
+    padding: 0; position: relative; z-index: 2; touch-action: none;
+    color: var(--ink-subtle, #86838a); cursor: ns-resize;
+  }
+  #sheetHandle span { height: 5px; width: 34px; background: currentColor; opacity: .65; border-radius: 99px; }
+  #sheetHandle:active span { opacity: 1; width: 40px; }
+  .panel-title {
+    position: absolute; top: 0; left: 15px; right: 7px; height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 0; padding: 0; pointer-events: none;
+  }
+  .panel-title h2 { display: block; font-size: 15px; line-height: 1.25; }
+  .panel-title .tool { pointer-events: auto; width: 44px; height: 44px; }
+  .panel-tabs { flex: none; margin: 0 12px 9px; }
+  .panel-tabs button { height: 44px; min-height: 44px; font-size: 13px; }
+  .panel-body { padding: 0 14px 14px; flex: 1 1 auto; scroll-padding-block: 10px; }
+  .panel-body .reference-actions button, .sticker-order button,
+  .panel-body .sticker-layers button, .panel-body .sticker-effect-head label,
+  .panel-body .sticker-cutout, .panel-body .particle-toggle { min-height: 44px; }
+  .panel-body input[type="text"], .panel-body select { min-height: 44px; font-size: 16px; }
+  .panel-body input[type="range"] { min-height: 44px; }
+  .panel-body input[type="color"] { width: 44px; min-height: 44px; }
+  .frame-choices button { min-height: 50px; }
+  .board-shell[data-focus="true"] .tool-rail { grid-template-rows: 44px; }
+}
+
+/* Short stages wrap the six tools into full rows, keeping each touch target visible. */
+@media (max-width: 740px) and (max-height: 930px) {
+  .board-shell[data-sheet="expanded"][data-inspector="open"]:not([data-focus="true"]) {
+    --rail-rows: 3; --rail-shift: 45px; --rail-room: 118px;
+  }
+}
+@media (max-width: 740px) and (max-height: 650px) {
+  .board-shell { --rail-rows: 3; --rail-shift: 45px; --rail-room: 118px; }
+}
+@media (max-width: 740px) and (max-height: 605px) {
+  .board-shell[data-sheet="expanded"][data-inspector="open"]:not([data-focus="true"]) {
+    --rail-rows: 2; --rail-shift: 67px; --rail-room: 163px;
+  }
+}
+@media (max-width: 374px) {
+  .export-actions #save { width: 44px; padding: 0; }
+  .export-actions #save span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .board-caption .live { font-size: 10px; }
+  .motion-dock:has(#restoreCard:not([hidden])) #shake span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+}
+
+@media (max-height: 700px) and (max-width: 740px) {
+  .board-shell { --canvas-top: calc(var(--phone-top) + 103px); --canvas-bottom: calc(var(--shelf) + 68px); }
+  .zoom-dock { top: calc(var(--phone-top) + 49px); }
+  .board-caption { top: calc(var(--phone-top) + 54px); }
+}
+@media (max-height: 540px) and (max-width: 740px) and (orientation: landscape) {
+  .board-shell { --origin-x: 50%; --canvas-top: calc(var(--phone-top) + 55px); }
+  .board-caption { left: calc(var(--phone-left) + 154px); max-width: 155px; }
+  .board-caption .live { display: none; }
+  .stage-controls { left: auto; right: var(--phone-right); transform: none; }
+  .stage-controls .crop-controls { max-width: 198px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #inspector, .board-shell { transition: none; }
+}
